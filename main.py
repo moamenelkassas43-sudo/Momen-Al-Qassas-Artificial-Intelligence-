@@ -58,3 +58,28 @@ async def chat_stream(request: ChatRequest):
 
 # لتشغيل السيرفر:
 # uvicorn main:app --reload
+from pydantic import BaseModel
+
+# نموذج استقبال طلب توليد الصورة
+class ImageRequest(BaseModel):
+    prompt: str
+
+@app.post("/generate-image")
+async def generate_image(request: ImageRequest):
+    """
+    نقطة اتصال لتوليد الصور باستخدام DALL-E 3
+    """
+    try:
+        response = await client.images.generate(
+            model="dall-e-3",
+            prompt=request.prompt,
+            size="1024x1024",
+            quality="standard",
+            n=1,
+        )
+        # إرجاع رابط الصورة
+        image_url = response.data[0].url
+        return {"image_url": image_url}
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
