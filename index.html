@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOUMEN AI - مؤمن الذكي</title>
+    <style>
+        /* تصميم الألوان والخطوط (Theme) */
+        :root {
+            --bg-dark: #0f172a;
+            --sidebar-dark: #1e293b;
+            --chat-bg: #1e293b;
+            --primary-blue: #3b82f6;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* القائمة الجانبية */
+        .sidebar {
+            width: 260px;
+            background-color: var(--sidebar-dark);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-blue);
+            margin-bottom: 30px;
+        }
+
+        .new-chat-btn {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-light);
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: right;
+            transition: 0.3s;
+        }
+
+        .new-chat-btn:hover {
+            background-color: var(--border-color);
+        }
+
+        /* منطقة المحادثة */
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .chat-history {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message {
+            display: flex;
+            gap: 15px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+            line-height: 1.6;
+        }
+
+        .avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .user-msg .avatar { background-color: var(--border-color); }
+        .bot-msg .avatar { background-color: var(--primary-blue); color: white; }
+        
+        .content { margin-top: 5px; }
+
+        /* صندوق الإدخال */
+        .input-container {
+            padding: 20px;
+            background-color: var(--bg-dark);
+            display: flex;
+            justify-content: center;
+        }
+
+        .input-box {
+            display: flex;
+            width: 100%;
+            max-width: 800px;
+            background-color: var(--chat-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 5px 15px;
+            align-items: center;
+        }
+
+        .input-box input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 15px 5px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .send-btn {
+            background-color: var(--primary-blue);
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .send-btn:disabled { background-color: var(--border-color); cursor: not-allowed; }
+
+    </style>
+</head>
+<body>
+
+    <!-- القائمة الجانبية -->
+    <div class="sidebar">
+        <div class="logo-container">
+            <div style="background:var(--primary-blue); padding:5px 10px; border-radius:5px; color:white;">M</div>
+            MOUMEN
+        </div>
+        <button class="new-chat-btn" onclick="startNewChat()">+ محادثة جديدة</button>
+        <p style="color:var(--text-muted); font-size:12px; margin-top:auto; text-align:center;">مؤمن هشام القصاص © 2026</p>
+    </div>
+
+    <!-- منطقة المحادثة -->
+    <div class="main-chat">
+        <div class="chat-history" id="chat-history">
+            <!-- رسالة ترحيبية -->
+            <div class="message bot-msg">
+                <div class="avatar">M</div>
+                <div class="content">مرحباً! أنا "مؤمن"، مساعدك الذكي. كيف يمكنني مساعدتك اليوم؟</div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-box">
+                <input type="text" id="user-input" placeholder="اكتب رسالتك هنا لـ مؤمن..." onkeydown="if(event.key === 'Enter') sendMessage()">
+                <button class="send-btn" id="send-btn" onclick="sendMessage()">إرسال</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chatContext = []; // الذاكرة للاحتفاظ بسياق المحادثة
+
+        function startNewChat() {
+            chatContext = [];
+            document.getElementById('chat-history').innerHTML = `
+                <div class="message bot-msg">
+                    <div class="avatar">M</div>
+                    <div class="content">مرحباً! أنا "مؤمن"، مساعدك الذكي. كيف يمكنني مساعدتك اليوم؟</div>
+                </div>`;
+        }
+
+        async function sendMessage() {
+            const inputEl = document.getElementById('user-input');
+            const sendBtn = document.getElementById('send-btn');
+            const chatHistoryEl = document.getElementById('chat-history');
+            const text = inputEl.value.trim();
+
+            if (!text) return;
+
+            // 1. إضافة رسالة المستخدم للشاشة والذاكرة
+            chatContext.push({ role: "user", content: text });
+            chatHistoryEl.innerHTML += `
+                <div class="message user-msg">
+                    <div class="avatar">أنت</div>
+                    <div class="content">${text}</div>
+                </div>`;
+            
+            inputEl.value = '';
+            sendBtn.disabled = true;
+            chatHistoryEl.scrollTop = chatHistoryEl.scrollHeight;
+
+            // 2. إنشاء فقاعة لرد الذكاء الاصطناعي (فارغة في البداية)
+            const botMessageId = "bot-msg-" + Date.now();
+            chatHistoryEl.innerHTML += `
+                <div class="message bot-msg">
+                    <div class="avatar">M</div>
+                    <div class="content" id="${botMessageId}"></div>
+                </div>`;
+            const botContentEl = document.getElementById(botMessageId);
+            
+            let fullBotResponse = "";
+
+            try {
+                // 3. الاتصال بالخادم واستقبال البيانات كتدفق (Stream)
+                const response = await fetch('http://localhost:8000/chat/stream', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ messages: chatContext })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n');
+
+                    for (let line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const dataStr = line.replace('data: ', '').trim();
+                            if (dataStr === '[DONE]') break;
+                            if (!dataStr) continue;
+
+                            const parsed = JSON.parse(dataStr);
+                            if (parsed.text) {
+                                fullBotResponse += parsed.text;
+                                // تحديث واجهة المستخدم فوراً بالكلمة الجديدة
+                                botContentEl.innerHTML = fullBotResponse.replace(/\n/g, '<br>');
+                                chatHistoryEl.scrollTop = chatHistoryEl.scrollHeight;
+                            }
+                        }
+                    }
+                }
+
+                // 4. حفظ الرد النهائي في الذاكرة لكي يتذكره في السؤال القادم
+                chatContext.push({ role: "assistant", content: fullBotResponse });
+
+            } catch (error) {
+                botContentEl.innerHTML = "<span style='color:red;'>عذراً، حدث خطأ في الاتصال بالسيرفر. تأكد من تشغيل الباك إند.</span>";
+            } finally {
+                sendBtn.disabled = false;
+                inputEl.focus();
+            }
+        }
+    </script>
+</body>
+</html>
